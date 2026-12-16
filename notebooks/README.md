@@ -5,6 +5,9 @@ Pluto notebooks for the analyses and figures in the paper. The model fits
 in this folder; everything else — diagnostics, statistics, figure
 panels, runs interactively in Pluto.
 
+The one exception is the light on / light off experiment, which is a Python
+Jupyter notebook with its own setup. See [section 6](#6-light-on--light-off-notebook-python).
+
 ## 1. Install Julia
 
 These notebooks were developed against **Julia 1.11.7**. Any 1.11.x point
@@ -94,8 +97,49 @@ julia --project=notebooks -e 'using Pluto; Pluto.run(notebook="notebooks/Populat
 | `MiscFigures.jl` | Miscellaneous supplementary panels. |
 | `Rat_Daily.jl` | Per-rat / daily exploratory views. |
 | `eDDM.jl`, `eDDM_posthoc.jl` | Extended-DDM variants and follow-up. |
+| `lightonoff_figure_BF.ipynb` | Light on vs. off experiment: psychometric curves, accuracy, median RT, DDM parameters, empirical vs. simulated RT (Python; see section 6). |
 
-## 6. A note on figures
+## 6. Light on / light off notebook (Python)
+
+`lightonoff_figure_BF.ipynb` is a Jupyter notebook, not a Pluto notebook,
+and does not use the Julia environment. Its saved outputs were produced
+with Python 3.12. It also runs on Python 3.14 with numpy 2.4, pandas 3.0,
+scipy 1.17 and matplotlib 3.10, and gives the same statistics.
+
+Install the dependencies:
+
+```bash
+pip install numpy pandas scipy matplotlib jupyter
+```
+
+Then, from the repository root:
+
+```bash
+jupyter lab notebooks/lightonoff_figure_BF.ipynb
+```
+
+The notebook locates the repository root itself, so it runs whether Jupyter
+is started from the root or from `notebooks/`.
+
+**Inputs** (all in `data/`):
+
+| File | Contents |
+|------|----------|
+| `lightonoff.csv` | Trial-level data for six rats (1066–1069, 1073, 1074). The `light` column is `on` or `off`; light on = low contrast, light off = high contrast. |
+| `ddm_fits.csv` | Base-DDM estimates per rat and light condition: `v`, `B` (= a), `tau` (= t0), `a0` (= z). |
+| `simulations/<rat> _light-<on\|off>_base_Predictions.csv` | Trials simulated from those DDM fits; the notebook uses the `rt` column. The space after the rat ID is part of the filename. |
+
+The DDM fits and simulations are precomputed. The notebook loads them and
+does not refit.
+
+**Outputs** are written to `results/lightonoff/`:
+
+- Figures (PDF and PNG): `psychometric`, `accuracy`, `median_rt`,
+  `ddm_parameters`, `rt_distribution`.
+- Tables (CSV): `psychometric_points`, `no_lapse_fits`, `accuracy_by_animal`,
+  `median_rt_by_animal`, `paired_tests`, `rt_distributions`.
+
+## 7. A note on figures
 
 Figures rendered by these notebooks **will not match the published versions
 pixel-for-pixel**. The notebook outputs are the analytical source figures
