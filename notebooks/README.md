@@ -4,6 +4,10 @@ Pluto notebooks and headless scripts for the analyses and figures in the paper.
 Fits are produced by the scripts; diagnostics, statistics and figure panels run
 in Pluto.
 
+The one exception is the light on / light off experiment, which is a Python
+Jupyter notebook with its own setup: see
+[§7](#7-light-on--light-off-notebook-python).
+
 ## 1. Install Julia
 
 Developed against **Julia 1.11.7**; any 1.11.x should work. Install with
@@ -84,6 +88,7 @@ julia --project=notebooks -e 'using Pluto; Pluto.run(notebook="notebooks/Populat
 | `MiscFigures.jl` | Miscellaneous supplementary panels. |
 | `Rat_Daily.jl` | Per-rat and daily exploratory views. |
 | `eDDM.jl`, `eDDM_posthoc.jl` | Extended-DDM variants and follow-up. |
+| `lightonoff_figure_BF.ipynb` | Light on vs. off experiment: psychometric curves, accuracy, median RT, DDM parameters, empirical vs. simulated RT (Python; see §7). |
 
 ### Analysis scripts
 
@@ -160,7 +165,7 @@ Schematic panels were drawn in BioRender or Illustrator and have no code.
 | **SF10**: DDM parameter regressions | `PopulationDDMHMM.jl` §6–§7 | `beta_forest_population.svg`, `beta_forest_population_rt.svg`, `acc_pred_population_rankcolored.svg`, `rt_pred_population_rankcolored.svg` |
 | **SF11**: BIC model comparison | `PlotConstrainedBIC.jl`, after `FitOneRat.jl` and `MergeBicSummaries.jl` | `bic_heatmap_from_full.svg`, `bic_change_from_full_box.svg`, `bic_winners.csv` |
 | **SF12**: States, task engagement and work cessation | `ExtractStateParameters.jl`, `StateEngagementITI.jl`, `PlotStateEngagementITI.jl` | `final_ddmhmms/state_engagement_iti.svg`, `state_engagement_*.csv`, `state_bout_profile.csv` |
-| **SF13**: Drift rate under high contrast | contrast-manipulation DDMs were fit with the [`rddm`](https://github.com/gkane26/rddm) R package (QMPE), as described in the paper's Methods | none |
+| **SF13**: Drift rate under high contrast | `lightonoff_figure_BF.ipynb` (Python, §7). The contrast-manipulation DDMs were fit with the [`rddm`](https://github.com/gkane26/rddm) R package (QMPE), as described in the paper's Methods; the notebook loads those fits from `data/ddm_fits.csv` and does not refit. | `lightonoff/{psychometric,accuracy,median_rt,ddm_parameters,rt_distribution}.pdf`, `lightonoff/paired_tests.csv` |
 | **SF14**: Multilevel DDM fits by exact marginal likelihood | `eDDM_posthoc.jl` §2–§3 | `eddm_exact/eddm_elbo_history_by_rat.svg` (fit summary for exact fits), `eddm_exact/eddm_hyperparams_by_rat.svg` |
 | **SF15**: DDM-HMM and GLM-HMM find similar dynamics | `ModelCompFigure.jl` §4–§6 | `model_comparison_lift_heatmap.eps`, `group_null_hist.eps`, `zscores_by_animal.eps` |
 | **SF16**: GLM-HMM states align with task structure | from the GLM-HMM fits (`GLM_HMM.jl`) | plotted inline |
@@ -274,7 +279,25 @@ render panels inline in Pluto rather than writing files.
 `R/GAMS_Flashes_24Hour.R` is independent of the Julia pipeline and reads
 `data/processed_rat_data.csv.gz` directly. It produces Figure 2 and SF2–SF4.
 
-## 7. A note on figures
+`lightonoff_figure_BF.ipynb` is likewise independent of the Julia pipeline; see
+§7.
+
+## 7. Light on / light off notebook (Python)
+
+`lightonoff_figure_BF.ipynb` (SF13) is a Jupyter notebook and does not use
+the Julia environment. Developed with Python 3.12.
+
+```bash
+pip install numpy pandas scipy matplotlib jupyter
+jupyter lab notebooks/lightonoff_figure_BF.ipynb
+```
+
+It reads `data/lightonoff.csv`, `data/ddm_fits.csv` and `data/simulations/`
+(described in [`data/README.md`](../data/README.md)). The DDM fits and
+simulations are precomputed; the notebook does not refit them. Figures and
+tables are written to `results/lightonoff/`.
+
+## 8. A note on figures
 
 Notebook output will not match the published panels pixel-for-pixel: those
 were exported as SVG/EPS and finished in Illustrator. Numbers, statistics and

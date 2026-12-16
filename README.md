@@ -22,9 +22,9 @@ reaction times jointly through the Wiener first-passage-time likelihood.
 | Path | What's in it |
 |------|--------------|
 | [`src/`](src/) | The `BehaviorModels.jl` package: model definitions and utilities. |
-| [`notebooks/`](notebooks/) | Pluto notebooks (analyses + figures) and headless fitting scripts. **See [`notebooks/README.md`](notebooks/README.md) for full setup and a per-notebook map.** |
+| [`notebooks/`](notebooks/) | Pluto notebooks (analyses + figures), headless fitting scripts, and one Python notebook for the light on / light off experiment. **See [`notebooks/README.md`](notebooks/README.md) for full setup and a per-notebook map.** |
 | [`ddmhmms/`](ddmhmms/) | Fitted DDM-HMM posteriors, one `.bson` per animal (`K=4`, tied-full parameterization). |
-| [`data/`](data/) | Trial-level behavioral data (raw and preprocessed). Column-by-column codebook in [`data/README.md`](data/README.md). |
+| [`data/`](data/) | Trial-level behavioral data (raw and preprocessed), plus the light on / light off experiment's trials, DDM fits and simulations. Column-by-column codebook in [`data/README.md`](data/README.md). |
 | [`results/`](results/) | Derived outputs: BIC/model-comparison summaries, ELBO histories, fitted transition matrices. Documented in [`data/README.md`](data/README.md). |
 | [`cluster/`](cluster/) | SGE job wrappers for the long fits (see [`notebooks/README.md`](notebooks/README.md#cluster-scripts)). |
 | [`R/`](R/) | `GAMS_Flashes_24Hour.R` — GAMs of accuracy, RT, and trial rate vs. time of day. |
@@ -45,7 +45,9 @@ reaction times jointly through the Wiener first-passage-time likelihood.
 
 ## Quickstart
 
-Everything runs in Julia (**1.11.7**). **[`notebooks/README.md`](notebooks/README.md)**
+Everything runs in Julia (**1.11.7**) except the light on / light off notebook,
+which is Python ([`notebooks/README.md` §7](notebooks/README.md#7-light-on--light-off-notebook-python)).
+**[`notebooks/README.md`](notebooks/README.md)**
 covers installation, the `DriftDiffusionModels.jl` path dependency and Pluto.
 From the repository root:
 

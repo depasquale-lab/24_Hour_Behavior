@@ -25,6 +25,9 @@ column distinguishes these). The preprocessed table is produced from the raw one
 | `rat_data.csv.gz` | Raw trial-level export. `flashes_left`/`flashes_right` are per-bin **bit strings** (one character per stimulus bin, `1` = flash). |
 | `processed_rat_data.csv.gz` | Cleaned/derived table used by all downstream analyses. `flashes_*` are collapsed to **counts**, plus added derived columns (`delta_flashes`, `choose_right`, `correct`). |
 | `rat_data.zip` | Zipped copy of the same raw CSV as `rat_data.csv.gz`. Note that `DataPreprocess.jl` reads an uncompressed `data/rat_data.csv`, which is not committed — decompress either archive before rerunning preprocessing. |
+| `lightonoff.csv` | Light on / light off experiment: trial-level data for six rats. See [below](#light-on--light-off-experiment). |
+| `ddm_fits.csv` | Base-DDM estimates per rat and light condition for that experiment. |
+| `simulations/` | Trials simulated from those DDM fits, one CSV per rat and light condition. |
 
 ### `rat_data.csv.gz` (raw) columns
 
@@ -84,6 +87,41 @@ Every other column is identical between the two files, value for value.
 > were run as two successive cohorts of nine — identified by name (cohort 1, recorded
 > May and July 2021) and by number (cohort 2, recorded November 2021 to April 2022) —
 > under identical housing, training, and testing procedures.
+
+---
+
+## Light on / light off experiment
+
+A separate contrast manipulation, analysed by
+[`notebooks/lightonoff_figure_BF.ipynb`](../notebooks/lightonoff_figure_BF.ipynb).
+Light on = low contrast, light off = high contrast.
+
+### `lightonoff.csv`
+
+Six rats (1066–1069, 1073, 1074), ten sessions from 2022-05-16 to 2022-05-27,
+five per light condition. Same format as the raw table above (bit-string
+flashes, omission trials kept), plus:
+
+| Column | Meaning |
+|--------|---------|
+| `light` | `on` (low contrast) or `off` (high contrast). |
+| `session_datetime` | Session date. |
+| `flash_bins` | Number of stimulus bins (length of the bit strings). |
+| `lambda_left`, `lambda_right` | `0.75` on the correct side: the probability that each bin's flash appears there. `-100.0` on the other side is a placeholder. |
+
+### `ddm_fits.csv`
+
+One row per rat × light condition (12 rows). Columns: `animal`, `light`, and
+the base-DDM estimates `v` (drift), `B` (boundary, = a), `tau` (non-decision
+time, = t0), `a0` (starting point, = z). The fits were made outside this
+repository; the notebook only loads them.
+
+### `simulations/`
+
+Twelve files named `<rat> _light-<on|off>_base_Predictions.csv` (the space after
+the rat ID is part of the name), each with 20,000 trials simulated from the
+matching row of `ddm_fits.csv`. Columns: a row index, `correctSide` and
+`response` (`0` = left, `1` = right), and `rt` (s). The notebook uses only `rt`.
 
 ---
 
