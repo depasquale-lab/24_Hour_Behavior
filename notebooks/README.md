@@ -119,7 +119,11 @@ repository root. Slow fits run as SGE array jobs via the
 | `SessionCohortSummary.jl` | Joins held-out results for both cohorts (DDM-HMM K = 1…5, shuffled mixture, multilevel DDM, within-session split), paired Wilcoxon tests, within-session switching from held-out Viterbi paths. Writes `results/session_cohort/`. |
 | `SessionCohortACF.jl` | Within-session RT autocorrelation, real vs. simulated from each rat's full-data DDM-HMM and multilevel DDM, both cohorts. Writes `results/session_cohort/rt_acf_by_rat.csv`, `rt_acf_error.csv`. |
 | `PlotSessionCohortFigure.jl` | Session-vs-24 h figure: held-out gain vs. each competitor, and RT autocorrelation model vs. data. Writes the figure and per-panel SVGs to `results/session_cohort/panels/`. |
-| `PlotStateGenerality.jl` | Cross-animal state matching figure (see [below](#supplementary-analyses)). |
+| `PlotStateGenerality.jl` | Whether states are comparable across animals: accuracy rank against the rank from each of seven orderings (within-animal PC1, consensus matching, held-out template matching, non-decision time, occupancy, psychometric slope, and absolute-parameter PC1 as a control). Exact rank is recovered for 51–60% of states (chance 25%; 37% for consensus); the control gets 31% (n.s.). Also PCA on absolute vs. within-animal parameters (accuracy R² 0.37 vs. 0.70) and within-animal PC1 by accuracy rank. |
+| `FitTimeOfDayDDM.jl` | Time-of-day baseline: single-state DDM with Fourier-in-clock-time parameters (H = 0…3; `VARY_TAU=1` also varies τ), same folds as the 24 h CV, plus an all-data fit for BIC. Merge with `FitTimeOfDayDDM.jl merge`. |
+| `CompareTimeOfDayDDM.jl` | Held-out logL and BIC of the best time-of-day DDM vs. the K = 4 DDM-HMM, per rat. Set `VARY_TAU=1` for the τ-varying fits. |
+| `TimeOfDayFloorCheck.jl` | Repeats the held-out comparison without trials that hit the WFPT density floor (RT ≤ τ). |
+| `PlotTimeOfDayComparison.jl` | Held-out gain over the DDM for the time-of-day DDM and the DDM-HMM, with and without floored trials, and the all-data BIC difference. |
 
 ## 6. Reproducing the published figures
 
@@ -135,14 +139,10 @@ Schematic panels were drawn in BioRender or Illustrator and have no code.
 | **Fig. 2**: Individual variability and diurnal modulation | A–C | `R/GAMS_Flashes_24Hour.R` | `ranked_acc.svg`, `ranked_rt.svg`, `ranked_trials.svg` |
 | | D–F | `R/GAMS_Flashes_24Hour.R` | `flashes_acc_vs_tod_marginal.pdf`, `flashes_rt_vs_tod_marginal.pdf`, `flashes_trials_rate_marginal.pdf` |
 | **Fig. 3**: Accurate account of behavior | A (cross-validation) | `CrossValidationLoop.jl` | writes `results/`; plotted inline |
-| | B–D (RT fit, Q–Q, accuracy) | `PopulationDDMHMM.jl` §12 | `rt_distributions_by_rat.svg`, `qq_population_rts.svg`, `acc_pred_population_rankcolored.svg` |
+| | B–D (RT fit, Q–Q, accuracy) | `PopulationDDMHMM.jl` §12 | `rt_distributions_by_rat.svg`, `qq_population_rts.svg`, `accuracy_fit_by_rat.svg` |
 | **Fig. 4**: Fit for an individual rat | A–G | `PosthocDDMHMM.jl`, with `rat = "Remy"` | `posthoc_remy_*.svg` |
-| **Fig. 5**: States across the 24-hour cycle | all | `PopulationDDMHMM.jl` §8–§10 | `population_state_occupancy.svg`, `population_enrichment.svg`, `parameter_boxswarm_by_accRank_population.svg` |
-| **Fig. 6**: Trial-to-trial RT correlations | A (parameter ACFs) | `eDDM_posthoc.jl` §4 (fits from `eDDMExact.jl`) | `eddm_exact/eddm_trial_param_acf.svg` |
-| | B (RT ACF vs. both models) | `eDDM_posthoc.jl` §5–§6 | `eddm_exact/eddm_rt_acf.svg`, `eddm_exact/eddm_rt_acf_ppc.svg` |
-| **Fig. 7**: Short-timescale fluctuations | A, B (RT distributions) | `Rat_Daily.jl` §5, §4 | plotted inline |
-| | C (posterior decoding) | `Rat_Daily.jl` §3 | plotted inline |
-| | D (population ACF) | `Rat_Daily.jl` §2 | `rat_daily_acf_ppc.svg` |
+| **Fig. 5**: States across the 24-hour cycle | all | `ExtractStateParameters.jl`, `StateOccupancyByHour.jl`, `PlotFigure5.jl` | `final_ddmhmms/figure5_state_ddm.svg`, `final_ddmhmms/figure5_panels/*.svg` |
+| **Fig. 6**: Held-out prediction and RT serial dependence, session-based and 24-hour rats | all | `SessionCohortSummary.jl`, `SessionCohortACF.jl`, `PlotSessionCohortFigure.jl` | `session_cohort/session_cohort_figure.svg`, `session_cohort/panels/*.svg`, `heldout_stats.csv`, `rt_acf_r2.csv` |
 
 ### Supplementary figures
 
@@ -152,33 +152,22 @@ Schematic panels were drawn in BioRender or Illustrator and have no code.
 | **SF2**: Individual GAM fits, reaction time | `R/GAMS_Flashes_24Hour.R` | `flashes_rt_facet.svg` |
 | **SF3**: Individual GAM fits, accuracy | `R/GAMS_Flashes_24Hour.R` | `flashes_acc_facet.svg` |
 | **SF4**: Individual GAM fits, trial production | `R/GAMS_Flashes_24Hour.R` | `flashes_trials_facet.svg` |
-| **SF5**: RT distributions | `PopulationDDMHMM.jl` §12 | `rt_distributions_by_rat.svg`, `accuracy_fit_by_rat.svg` |
-| **SF6**: Example fit for an expert rat | `PosthocDDMHMM.jl`, with `rat = "1062"` | `posthoc_1062_*.svg` |
-| **SF7**: DDM parameter regressions | `PopulationDDMHMM.jl` §6–§7 | `beta_forest_population.svg`, `beta_forest_population_rt.svg` |
-| **SF8**: BIC model comparison | `PlotConstrainedBIC.jl`, after `FitOneRat.jl` and `MergeBicSummaries.jl` `bic_heatmap_from_full.svg`, `bic_change_from_full_box.svg`, `bic_winners.csv` |
-| **SF9**: Drift rate under high contrast | *not in this repository*; the contrast-manipulation DDMs were fit with the [`rddm`](https://github.com/gkane26/rddm) R package (QMPE), as described in the paper's Methods | none |
-| **SF10**: Parameter learning in a multi-level DDM | `eDDM_posthoc.jl` §2–§3 | `eddm_exact/eddm_elbo_history_by_rat.svg` (fit summary for exact fits), `eddm_exact/eddm_hyperparams_by_rat.svg` |
-| **SF11**: DDM-HMM and GLM-HMM find similar dynamics | `ModelCompFigure.jl` §4–§6 | `model_comparison_lift_heatmap.eps`, `group_null_hist.eps`, `zscores_by_animal.eps` |
-| **SF12**: GLM-HMM states align with task structure | from the GLM-HMM fits (`GLM_HMM.jl`) | plotted inline |
-| **SF13**: GLM-HMM state structure in an expert rat | `ModelCompFigure.jl` §7 | `null_1065.eps`, `null_Draco.eps`, `logp_by_animal.eps` |
+| **SF5**: RT distributions | `PopulationDDMHMM.jl` §12 | `rt_distributions_by_rat.svg` |
+| **SF6**: Recovery of DDM-HMM parameters and states | `ParameterRecovery.jl`, `PlotParameterRecovery.jl` | `parameter_recovery/parameter_recovery.svg`, `recovery_long.csv`, `recovery_summary.csv`, `recovery_scaling.csv` |
+| **SF7**: Example fit for an expert rat | `PosthocDDMHMM.jl`, with `rat = "1062"` | `posthoc_1062_*.svg` |
+| **SF8**: State parameter structure across animals | `ExtractStateParameters.jl`, `PlotStateGenerality.jl` | `final_ddmhmms/state_generality.svg` |
+| **SF9**: DDM-HMM vs. time-of-day DDMs | `FitTimeOfDayDDM.jl`, `CompareTimeOfDayDDM.jl`, `TimeOfDayFloorCheck.jl`, `PlotTimeOfDayComparison.jl` | `tod_ddm_vary_tau/tod_vs_hmm.svg`, `tod_ddm{,_vary_tau}/tod_vs_hmm_{cv,bic}.csv`, `tod_ddm_vary_tau/floor_check.csv` |
+| **SF10**: DDM parameter regressions | `PopulationDDMHMM.jl` §6–§7 | `beta_forest_population.svg`, `beta_forest_population_rt.svg`, `acc_pred_population_rankcolored.svg`, `rt_pred_population_rankcolored.svg` |
+| **SF11**: BIC model comparison | `PlotConstrainedBIC.jl`, after `FitOneRat.jl` and `MergeBicSummaries.jl` | `bic_heatmap_from_full.svg`, `bic_change_from_full_box.svg`, `bic_winners.csv` |
+| **SF12**: States, task engagement and work cessation | `ExtractStateParameters.jl`, `StateEngagementITI.jl`, `PlotStateEngagementITI.jl` | `final_ddmhmms/state_engagement_iti.svg`, `state_engagement_*.csv`, `state_bout_profile.csv` |
+| **SF13**: Drift rate under high contrast | *not in this repository*; the contrast-manipulation DDMs were fit with the [`rddm`](https://github.com/gkane26/rddm) R package (QMPE), as described in the paper's Methods | none |
+| **SF14**: Multilevel DDM fits by exact marginal likelihood | `eDDM_posthoc.jl` §2–§3 | `eddm_exact/eddm_elbo_history_by_rat.svg` (fit summary for exact fits), `eddm_exact/eddm_hyperparams_by_rat.svg` |
+| **SF15**: DDM-HMM and GLM-HMM find similar dynamics | `ModelCompFigure.jl` §4–§6 | `model_comparison_lift_heatmap.eps`, `group_null_hist.eps`, `zscores_by_animal.eps` |
+| **SF16**: GLM-HMM states align with task structure | from the GLM-HMM fits (`GLM_HMM.jl`) | plotted inline |
+| **SF17**: GLM-HMM state structure in an expert rat | `ModelCompFigure.jl` §7 | `null_1065.eps`, `null_Draco.eps`, `logp_by_animal.eps` |
 
-#### Script-generated figures
-
-<!-- REVIEW: fill in figure numbers (and main vs. supplementary) once the manuscript is final. -->
-
-Scripts are listed in run order. Output paths are relative to `results/`.
-
-| Figure | Produced by | Output files |
-|---|---|---|
-| Parameter recovery | `ParameterRecovery.jl`, `PlotParameterRecovery.jl` | `parameter_recovery/parameter_recovery.svg`, `recovery_long.csv`, `recovery_summary.csv`, `recovery_scaling.csv` |
-| Multilevel-DDM parameter recovery | `MLDDMRecovery.jl`, `PlotMLDDMRecovery.jl` | `mlddm_recovery/mlddm_recovery.svg`, `recovery_summary.csv`, `recovery_long.csv`, `recovery_stats.csv` |
-| States are comparable across animals | `ExtractStateParameters.jl`, `PlotStateComparability.jl` | `final_ddmhmms/state_comparability.svg` |
-| State-conditioned behavior | `ExtractStateParameters.jl`, `PlotStateBehavior.jl` | `final_ddmhmms/state_behavior.svg` |
-| States predict trial initiation | `ExtractStateParameters.jl`, `StateEngagementITI.jl`, `PlotStateEngagementITI.jl` | `final_ddmhmms/state_engagement_iti.svg`, `state_engagement_*.csv`, `state_bout_profile.csv` |
-| Choosing K in session-based animals | `StateSweepDaily.jl`, `MergeStateSweep.jl`, `PlotStateSweepDaily.jl`; `CrossValidateStatesDaily.jl`, `MergeStateSweepCV.jl`, `PlotStateSweepCV.jl` | `ddm_hmm_state_sweep/ll_vs_K_per_rat.svg`, `ll_gain_vs_K.svg`, `bic_vs_K_per_rat.svg`, `state_sweep_winners.csv`; `ddm_hmm_state_sweep/cv/cv_test_ll_vs_K.svg`, `cv_test_ll_gain_vs_K.svg`, `cv_train_vs_test_ll.svg`, `cv_state_sweep_winners.csv` |
-| DDM-HMM vs. multilevel DDM in session and 24 h data | `SessionCohortSummary.jl`, `SessionCohortACF.jl`, `PlotSessionCohortFigure.jl` | `session_cohort/session_cohort_figure.svg`, `session_cohort/panels/*.svg`, `heldout_stats.csv`, `rt_acf_r2.csv` |
-
-Each script also writes a `.png` next to every `.svg`.
+Scripts are listed in run order. Output paths are relative to `results/`. The
+plotting scripts also write a `.png` next to every `.svg`.
 
 ### The final K = 4 fits
 
@@ -193,18 +182,18 @@ three BSON layouts, all of which the scripts load directly.
 ### Supplementary analyses
 
 None of these is a manuscript figure.
-<!-- REVIEW: move any of these into the table above if they made it into the paper. -->
 
 | Script | Purpose | Output |
 |---|---|---|
-| `PlotStateGenerality.jl` | Whether states are comparable across animals: accuracy rank against the rank from each of seven orderings (within-animal PC1, consensus matching, held-out template matching, non-decision time, occupancy, psychometric slope, and absolute-parameter PC1 as a control). Exact rank is recovered for 51–60% of states (chance 25%; 37% for consensus); the control gets 31% (n.s.). Also PCA on absolute vs. within-animal parameters (accuracy R² 0.37 vs. 0.70) and within-animal PC1 by accuracy rank. | `final_ddmhmms/state_generality.svg` |
+| `MLDDMRecovery.jl`, `PlotMLDDMRecovery.jl` | Parameter recovery for the multilevel DDM. | `mlddm_recovery/mlddm_recovery.svg`, `recovery_summary.csv`, `recovery_long.csv`, `recovery_stats.csv` |
+| `ExtractStateParameters.jl`, `PlotStateComparability.jl` | Cross-animal comparability of states. | `final_ddmhmms/state_comparability.svg` |
+| `ExtractStateParameters.jl`, `PlotStateBehavior.jl` | State-conditioned behavior. | `final_ddmhmms/state_behavior.svg` |
+| `StateSweepDaily.jl`, `MergeStateSweep.jl`, `PlotStateSweepDaily.jl`; `CrossValidateStatesDaily.jl`, `MergeStateSweepCV.jl`, `PlotStateSweepCV.jl` | Choosing K in session-based animals. | `ddm_hmm_state_sweep/ll_vs_K_per_rat.svg`, `ll_gain_vs_K.svg`, `bic_vs_K_per_rat.svg`, `state_sweep_winners.csv`; `ddm_hmm_state_sweep/cv/cv_test_ll_vs_K.svg`, `cv_test_ll_gain_vs_K.svg`, `cv_train_vs_test_ll.svg`, `cv_state_sweep_winners.csv` |
+| `eDDM_posthoc.jl` §4–§6 | Trial-parameter and RT autocorrelation under the multilevel DDM (fits from `eDDMExact.jl`). | `eddm_exact/eddm_trial_param_acf.svg`, `eddm_exact/eddm_rt_acf.svg`, `eddm_exact/eddm_rt_acf_ppc.svg` |
+| `Rat_Daily.jl` §2–§5 | Session-based rats: RT distributions, posterior decoding and population RT autocorrelation. | `rat_daily_acf_ppc.svg`; the rest plotted inline |
 | `CrossValidateVTied.jl` | Held-out logL for full vs. tied-drift fits. | `ddm_hmm_constrained/cv_*_fold*.csv` |
 | `CompareVTiedVsFull.jl` | How the other parameters compensate when drift is tied across states. | `ddm_hmm_constrained/v_tied_compensation/` |
 | `DirectGradientDDMHMM.jl` | Single-rat check of the direct-gradient fitter. | `ddm_hmm_constrained/direct_gradient_<rat>/` |
-| `FitTimeOfDayDDM.jl` | Time-of-day baseline: single-state DDM with Fourier-in-clock-time parameters (H = 0…3; `VARY_TAU=1` also varies τ), same folds as the 24 h CV, plus an all-data fit for BIC. Merge with `FitTimeOfDayDDM.jl merge`. | `tod_ddm/` (τ fixed), `tod_ddm_vary_tau/` (τ varying): `tod_ddm_summary.csv` |
-| `CompareTimeOfDayDDM.jl` | Held-out logL and BIC of the best time-of-day DDM vs. the K = 4 DDM-HMM, per rat. Set `VARY_TAU=1` for the τ-varying fits. | `tod_ddm{,_vary_tau}/tod_vs_hmm_{cv,bic}.csv` |
-| `TimeOfDayFloorCheck.jl` | Repeats the held-out comparison without trials that hit the WFPT density floor (RT ≤ τ). | `tod_ddm_vary_tau/floor_check{,_by_fold}.csv` |
-| `PlotTimeOfDayComparison.jl` | Held-out gain over the DDM for the time-of-day DDM and the DDM-HMM, with and without floored trials, and the all-data BIC difference. | `tod_ddm_vary_tau/tod_vs_hmm.svg` |
 | `TimeOfDayParameterCurves.jl` | DDM parameters by hour from lights-on: the DDM-HMM's posterior-weighted trial parameters vs. the time-of-day DDM's curves, and the fraction of the HMM's trial-level parameter variance explained by hour. | `tod_ddm_vary_tau/param_curves_long.csv`, `param_variance_by_hour.csv` |
 | `PlotTimeOfDayParameterCurves.jl` | Figure for the analysis above: one example rat, then all rats with each curve centred on its own daily mean. | `tod_ddm_vary_tau/param_curves.svg` |
 | `SessionCohortPredictRT.jl` | One-step-ahead E[RT] on held-out sessions: DDM-HMM, multilevel DDM, running mean. Not in the figure: the running mean matches the DDM-HMM on raw R²; the DDM-HMM wins within session. | `session_cohort/predict_rt_by_rat.csv` |
@@ -244,10 +233,10 @@ per-task outputs.
 
 ### Two figures, one notebook
 
-`PosthocDDMHMM.jl` makes both Figure 4 and SF6, set by one variable near the top:
+`PosthocDDMHMM.jl` makes both Figure 4 and SF7, set by one variable near the top:
 
 ```julia
-rat = "1062"     # Supplementary Figure 6 (expert rat)
+rat = "1062"     # Supplementary Figure 7 (expert rat)
 # rat = "Remy"   # Figure 4 (representative rat)
 ```
 
@@ -260,21 +249,21 @@ Fitting must precede the figure notebooks. From a clean checkout:
 1. `DataPreprocess.jl` builds the processed table (already committed; rerun only if needed).
 2. `FitDDMHMMs.jl` fits every animal and writes `ddmhmms/*.bson` (slow; see `cluster/ddmhmms.sh`).
 3. `CrossValidationLoop.jl` does state-count selection and writes `results/`.
-4. Then, in any order: `PosthocDDMHMM.jl` (Fig. 4, SF6), `PopulationDDMHMM.jl`
-   (Fig. 3B–D, Fig. 5, SF5, SF7), `ModelCompFigure.jl` (SF11, SF13),
-   `eDDM_posthoc.jl` (Fig. 6, SF10; needs `eDDMExact.jl` first), `Rat_Daily.jl`
-   (Fig. 7), `PlotConstrainedBIC.jl` (SF8), `MiscFigures.jl` (Fig. 1D, 1E).
+4. Then, in any order: `PosthocDDMHMM.jl` (Fig. 4, SF7), `PopulationDDMHMM.jl`
+   (Fig. 3B–D, SF5, SF10), `ModelCompFigure.jl` (SF15, SF17),
+   `eDDM_posthoc.jl` (SF14; needs `eDDMExact.jl` first),
+   `PlotConstrainedBIC.jl` (SF11), `MiscFigures.jl` (Fig. 1D, 1E).
 
 The analysis scripts form a second pipeline, rooted at the final K = 4 fits:
 
 1. `FitOneRat.jl` or `FitOneRatGradient.jl` (cluster) write the final K = 4 fits
    to `results/final_ddmhmms/final_ddmhmms/`.
-2. `MergeBicSummaries.jl`, then `PlotConstrainedBIC.jl` (SF8).
+2. `MergeBicSummaries.jl`, then `PlotConstrainedBIC.jl` (SF11).
 3. `ExtractStateParameters.jl` writes `state_*_long.csv`. Then, in any order:
-   `PlotStateComparability.jl`; `PlotStateBehavior.jl`; `StateEngagementITI.jl`
-   then `PlotStateEngagementITI.jl`; `StateOccupancyByHour.jl` then
-   `PlotFigure5.jl` (Fig. 5).
-4. `ParameterRecovery.jl` (cluster), then `PlotParameterRecovery.jl`. After the
+   `PlotStateGenerality.jl` (SF8); `StateEngagementITI.jl` then
+   `PlotStateEngagementITI.jl` (SF12); `StateOccupancyByHour.jl` then
+   `PlotFigure5.jl` (Fig. 5); `PlotStateComparability.jl`; `PlotStateBehavior.jl`.
+4. `ParameterRecovery.jl` (cluster), then `PlotParameterRecovery.jl` (SF6). After the
    `eDDMExact.jl` fits: `MLDDMRecovery.jl` (cluster), then `PlotMLDDMRecovery.jl`.
 5. `StateSweepDaily.jl` (cluster), `MergeStateSweep.jl`, `PlotStateSweepDaily.jl`.
 6. `CrossValidateStatesDaily.jl` (cluster), `MergeStateSweepCV.jl`, `PlotStateSweepCV.jl`.
