@@ -38,10 +38,7 @@ end
 md"""
 # eDDM posthoc
 
-Posthoc diagnostics for the per-rat eDDM (extended DDM) fits stored under
-`../results/`. Shows ELBO convergence, group-level hyperparameters,
-trial-parameter autocorrelation, RT autocorrelation, and an RT-ACF posterior
-predictive from simulated symmetric DDMs.
+Diagnostics for the per-rat eDDM fits under `../results/`.
 
 | § | Section |
 |---|---------|
@@ -61,12 +58,20 @@ md"""
 
 # ╔═╡ dade0004-0000-4000-8000-000000000004
 begin
-    results_dir    = joinpath(@__DIR__, "..", "results")
-    elbo_csv       = joinpath(results_dir, "eddm_elbo_history_by_rat.csv")
+    # :exact = maximum marginal likelihood (eDDMExact.jl, results/eddm_exact/)
+    # :vi    = legacy variational fit (eDDM.jl, results/)
+    fit_source = :exact
+
+    results_dir = fit_source == :exact ?
+        joinpath(@__DIR__, "..", "results", "eddm_exact") :
+        joinpath(@__DIR__, "..", "results")
     trial_post_csv = joinpath(results_dir, "eddm_trial_posteriors_by_rat.csv.gz")
     hyper_csv      = joinpath(results_dir, "eddm_hyperparams_by_rat.csv")
 
-    elbo_df       = CSV.read(elbo_csv,       DataFrame)
+    # convergence diagnostics: ELBO trace (VI) or per-rat fit summary (exact)
+    elbo_df = fit_source == :exact ?
+        CSV.read(joinpath(results_dir, "eddm_fit_summary_by_rat.csv"), DataFrame) :
+        CSV.read(joinpath(results_dir, "eddm_elbo_history_by_rat.csv"), DataFrame)
     trial_post_df = CSV.read(trial_post_csv, DataFrame)
     hyper_df      = CSV.read(hyper_csv,      DataFrame)
     (size(elbo_df), size(trial_post_df), size(hyper_df))
@@ -76,11 +81,22 @@ end
 md"""
 ## §2 ELBO history
 
-ELBO trace per rat (rebased to its minimum) to confirm convergence.
+ELBO trace per rat, rebased to its minimum.
 """
 
 # ╔═╡ dade0006-0000-4000-8000-000000000006
-elbo_plot = begin
+elbo_plot = if fit_source == :exact
+    # exact fit: per-rat log-likelihood per trial, marked by convergence
+    # numeric x + explicit ticks so every rat is labelled
+    rats = string.(elbo_df.rat_name)
+    pConv = scatter(eachindex(rats), elbo_df.loglik ./ elbo_df.n_trials;
+                    color = ifelse.(elbo_df.converged, :black, :red),
+                    title = "Exact eDDM fit by rat (red = not converged)",
+                    ylabel = "logL / trial",
+                    xticks = (eachindex(rats), rats), xrotation = 45,
+                    fontfamily = "helvetica", legend = false)
+    pConv
+else
     grouped = groupby(elbo_df, :rat_name)
     pElbo = plot(title  = "ELBO history by rat",
                  xlabel = "Iteration",
@@ -124,8 +140,7 @@ end
 md"""
 ## §4 Trial-parameter ACFs
 
-Per-rat ACFs of the posterior-mean trial parameters (B, τ, v, a0), then
-averaged across rats with ±1.96 SEM ribbons.
+ACFs of the posterior-mean trial parameters, averaged across rats (±1.96 SEM).
 """
 
 # ╔═╡ dade001b-0000-4000-8000-00000000001b
@@ -238,8 +253,7 @@ end
 md"""
 ## §6 RT-ACF posterior predictive
 
-Simulate a symmetric DDM per rat using the fitted group-mean parameters and
-compare its population mean RT-ACF against the empirical RT-ACF from §5.
+Symmetric DDM simulated per rat from the group-mean parameters, RT-ACF vs §5.
 """
 
 # ╔═╡ dade0012-0000-4000-8000-000000000012
@@ -364,7 +378,7 @@ Save all figures to `../results/`: $(@bind save_figs CheckBox(default = false))
 # ╔═╡ dade001a-0000-4000-8000-00000000001a
 begin
     if save_figs
-        out_dir = joinpath(@__DIR__, "..", "results")
+        out_dir = results_dir
         mkpath(out_dir)
         figs = [
             (elbo_plot,      "eddm_elbo_history_by_rat.svg"),
