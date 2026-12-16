@@ -284,44 +284,18 @@ render panels inline in Pluto rather than writing files.
 
 ## 7. Light on / light off notebook (Python)
 
-`lightonoff_figure_BF.ipynb` is a Jupyter notebook, not a Pluto notebook,
-and does not use the Julia environment. Its saved outputs were produced
-with Python 3.12. It also runs on Python 3.14 with numpy 2.4, pandas 3.0,
-scipy 1.17 and matplotlib 3.10, and gives the same statistics.
-
-Install the dependencies:
+`lightonoff_figure_BF.ipynb` (SF13) is a Jupyter notebook and does not use
+the Julia environment. Developed with Python 3.12.
 
 ```bash
 pip install numpy pandas scipy matplotlib jupyter
-```
-
-Then, from the repository root:
-
-```bash
 jupyter lab notebooks/lightonoff_figure_BF.ipynb
 ```
 
-The notebook locates the repository root itself, so it runs whether Jupyter
-is started from the root or from `notebooks/`.
-
-**Inputs** (all in `data/`; columns in [`data/README.md`](../data/README.md)):
-
-| File | Contents |
-|------|----------|
-| `lightonoff.csv` | Trial-level data for six rats (1066–1069, 1073, 1074). The `light` column is `on` or `off`; light on = low contrast, light off = high contrast. |
-| `ddm_fits.csv` | Base-DDM estimates per rat and light condition: `v`, `B` (= a), `tau` (= t0), `a0` (= z). |
-| `simulations/<rat> _light-<on\|off>_base_Predictions.csv` | Trials simulated from those DDM fits; the notebook uses the `rt` column. The space after the rat ID is part of the filename. |
-
-The DDM fits and simulations are precomputed. The notebook loads them and
-does not refit.
-
-**Outputs** are written to `results/lightonoff/`:
-
-- Figures (PDF and PNG): `psychometric`, `accuracy`, `median_rt`,
-  `ddm_parameters`, `rt_distribution`. PNGs are gitignored, as everywhere
-  under `results/`.
-- Tables (CSV): `psychometric_points`, `no_lapse_fits`, `accuracy_by_animal`,
-  `median_rt_by_animal`, `paired_tests`, `rt_distributions`.
+It reads `data/lightonoff.csv`, `data/ddm_fits.csv` and `data/simulations/`
+(described in [`data/README.md`](../data/README.md)). The DDM fits and
+simulations are precomputed; the notebook does not refit them. Figures and
+tables are written to `results/lightonoff/`.
 
 ## 8. A note on figures
 

@@ -98,31 +98,16 @@ Light on = low contrast, light off = high contrast.
 
 ### `lightonoff.csv`
 
-21,628 trials from six rats (1066, 1067, 1068, 1069, 1073, 1074) over ten
-sessions between 2022-05-16 and 2022-05-27, five per condition (11,925 trials
-light off, 9,703 light on). The format follows the raw table above:
-`flashes_left`/`flashes_right` are per-bin bit strings (1–80 bins), and the 118
-omission trials are kept (`choice` and `outcome` = `omission`, `rt` empty).
+Six rats (1066–1069, 1073, 1074), ten sessions from 2022-05-16 to 2022-05-27,
+five per light condition. Same format as the raw table above (bit-string
+flashes, omission trials kept), plus:
 
-Columns not in the raw table above:
-
-| Column | Type | Meaning |
-|--------|------|---------|
-| `light` | string | `on` (low contrast) or `off` (high contrast). |
-| `session_datetime` | date | Session date (`yyyy-mm-dd`). |
-| `flash_bins` | int | Number of stimulus bins, i.e. the length of the bit strings. |
-| `lambda_left`, `lambda_right` | float | Stimulus generation. The correct side is always `0.75`, the probability that each bin's flash appears on the correct side: across all trials, 74.95% of flashes are on the correct side. The other side is always `-100.0`, a placeholder, since its bit string is just the complement. |
-| `reward` | int | Always `30`, including on error and omission trials, so it is the programmed reward setting, not reward delivered. |
-| `task`, `stage`, `training_criterion`, `label` | mixed | The same on every trial: `rate`, `0`, `0.0`, `Flashes_Baseline`. |
-
-<!-- REVIEW: add the units of reward (e.g. µL). -->
-
-Because flashes are sampled with probability 0.75 rather than fixed counts,
-`correct_side` is the side the stimulus was generated from, not always the side
-with more flashes: that holds on 92.8% of trials, with 749 ties (3.5%) and the
-remaining 3.7% showing more flashes on the incorrect side.
-
-There are no `sex` or `daily` columns.
+| Column | Meaning |
+|--------|---------|
+| `light` | `on` (low contrast) or `off` (high contrast). |
+| `session_datetime` | Session date. |
+| `flash_bins` | Number of stimulus bins (length of the bit strings). |
+| `lambda_left`, `lambda_right` | `0.75` on the correct side: the probability that each bin's flash appears there. `-100.0` on the other side is a placeholder. |
 
 ### `ddm_fits.csv`
 
@@ -136,15 +121,7 @@ repository; the notebook only loads them.
 Twelve files named `<rat> _light-<on|off>_base_Predictions.csv` (the space after
 the rat ID is part of the name), each with 20,000 trials simulated from the
 matching row of `ddm_fits.csv`. Columns: a row index, `correctSide` and
-`response` (both `0` = left, `1` = right; `correctSide` is split 50/50), and
-`rt` (s). The notebook uses only `rt`.
-
-The side coding is inferred, not recorded: with `0` = left, each file reproduces
-its rat's real choice pattern on each side (P(right) given a left or right
-correct side, mean absolute error 0.036), while the reverse coding does not
-(0.466); `0` = left fits better for all 12 rat × condition files. Simulated
-accuracy (`response == correctSide`) matches real accuracy to within 0.032 in every
-file, so `response` is a side, not correct/error.
+`response` (`0` = left, `1` = right), and `rt` (s). The notebook uses only `rt`.
 
 ---
 
