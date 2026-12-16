@@ -1,5 +1,6 @@
 #=
-Figure 5: A occupancy by hour, B-C dark/feeding ratios, H heatmaps,
+Figure 5: A occupancy by hour, B-C dark/feeding ratios (stars: one-sample t vs 1,
+Holm over all 8 tests, p < 0.05), H heatmaps,
 D-G params by rank (brackets: paired t, Holm over 6 pairs, p < 0.05)
 state_parameters_long.csv + state_occupancy_by_hour.csv -> figure5_state_ddm
 =#
@@ -59,6 +60,20 @@ sem(v) = std(v) / sqrt(length(v))
 nanmean(v) = (w = filter(!isnan, v); isempty(w) ? NaN : mean(w))
 nansem(v) = (w = filter(!isnan, v); length(w) < 2 ? NaN : sem(w))
 
+function holm(p::Vector{Float64})
+    m = length(p)
+    ord = sortperm(p)
+    adj = similar(p)
+    running = 0.0
+    for (i, j) in enumerate(ord)
+        running = max(running, min(1.0, (m - i + 1) * p[j]))
+        adj[j] = running
+    end
+    return adj
+end
+
+stars(p) = p < 1e-4 ? "****" : p < 1e-3 ? "***" : p < 1e-2 ? "**" : "*"
+
 # Occupancy: rat × hour × rank
 
 occ_arr = fill(NaN, NRAT, 24, K)
@@ -95,51 +110,50 @@ occupancy_ratio(mask) = [nanmean(occ_arr[i, mask, k]) / nanmean(occ_arr[i, :, k]
 ratio_dark = occupancy_ratio(dark_mask)
 ratio_feed = occupancy_ratio(feeding_mask)
 
-# B and C share one y scale, as in the layout, so their bars compare directly.
-ratio_top = 1.15 * maximum(nanmean(E[:, k]) + nansem(E[:, k])
-                            for E in (ratio_dark, ratio_feed) for k in 1:K)
+"One-sample t test of each rank's ratio against 1 (no enrichment)."
+ratio_tests(E) = [OneSampleTTest(filter(!isnan, E[:, k]), 1.0) for k in 1:K]
+tests_dark, tests_feed = ratio_tests(ratio_dark), ratio_tests(ratio_feed)
+p_dark, p_feed = let p = holm(pvalue.([tests_dark; tests_feed]))
+    p[1:K], p[(K + 1):end]
+end
 
-function ratio_panel(E; title, ylabel)
-    m = [nanmean(E[:, k]) for k in 1:K]
-    e = [nansem(E[:, k]) for k in 1:K]
-    top = ratio_top
+# B and C share one y scale, as in the layout, so their boxes compare directly.
+# The headroom takes the stars over the highest rat.
+ratio_top = 1.1 * maximum(filter(!isnan, [ratio_dark; ratio_feed]))
+
+function ratio_panel(E, p_holm; title, ylabel)
+    rng = MersenneTwister(hash(title))   # jitter fixed per panel
     p = plot(;
         ylabel=ylabel,
         xticks=(1:K, string.(1:K)),
         xlims=(0.4, K + 0.6),
-        ylims=(0, top),
+        yticks=(0:4, string.(0.0:4.0)),
+        ylims=(0, ratio_top),
         legend=false,
         title=title,
         titlefontsize=9,
     )
     hline!(p, [1.0]; color=:gray45, linewidth=0.6)
     for k in 1:K
-        bar!(p, [k], [m[k]]; yerror=[e[k]], fillcolor=rank_colors[k], linecolor=:black,
-             linewidth=0.5, bar_width=0.75, markerstrokecolor=:black, markerstrokewidth=0.8)
+        y = filter(!isnan, E[:, k])
+        boxplot!(p, fill(k, length(y)), y; fillcolor=rank_colors[k], linecolor=:black,
+                 linewidth=0.5, outliers=false, bar_width=0.6, whisker_width=0.6)
+        scatter!(p, k .+ 0.18 .* (rand(rng, length(y)) .- 0.5), y; color=:gray25,
+                 markersize=2, markerstrokewidth=0, alpha=0.65)
+        p_holm[k] < 0.05 && annotate!(p, k, maximum(y) + 0.015 * ratio_top,
+                                      text(stars(p_holm[k]), FONT_FAMILY, 7, :center, :bottom))
     end
     return p
 end
 
-pB = ratio_panel(ratio_dark; title="dark cycle", ylabel="occupancy ratio")
-pC = ratio_panel(ratio_feed; title="feeding time", ylabel="")
+pB = ratio_panel(ratio_dark, p_dark; title="dark cycle", ylabel="occupancy ratio")
+pC = ratio_panel(ratio_feed, p_feed; title="feeding time", ylabel="")
 
 # Parameter statistics
 
 "rat × rank matrix of `col`."
 wide(col::Symbol) = [only(params[(params.rat .== r) .& (params.acc_rank .== k), col])
                      for r in rats, k in 1:K]
-
-function holm(p::Vector{Float64})
-    m = length(p)
-    ord = sortperm(p)
-    adj = similar(p)
-    running = 0.0
-    for (i, j) in enumerate(ord)
-        running = max(running, min(1.0, (m - i + 1) * p[j]))
-        adj[j] = running
-    end
-    return adj
-end
 
 "One-way repeated-measures ANOVA over ranks, subject = rat."
 function rm_anova(Y::Matrix{Float64})
@@ -162,8 +176,6 @@ function posthoc(Y::Matrix{Float64})
                      diff=[mean(Y[:, b] .- Y[:, a]) for (a, b) in pairs],
                      t=[t.t for t in tests], p=p, p_holm=holm(p))
 end
-
-stars(p) = p < 1e-4 ? "****" : p < 1e-3 ? "***" : p < 1e-2 ? "**" : "*"
 
 """
 Box and dots of one parameter by rank. Points above `ymax` are drawn as open
@@ -451,11 +463,13 @@ run(`rsvg-convert -z 4 -b white $(stem * ".svg") -o $(stem * ".png")`)
 
 # Report
 
-println("\nOCCUPANCY RATIO  mean ± SEM over $NRAT rats")
-for k in 1:K
-    @printf("  rank %d: dark %.2f ± %.2f   feeding %.2f ± %.2f\n", k,
-            nanmean(ratio_dark[:, k]), nansem(ratio_dark[:, k]),
-            nanmean(ratio_feed[:, k]), nansem(ratio_feed[:, k]))
+println("\nOCCUPANCY RATIO  median [IQR], mean ± SEM over $NRAT rats, t test vs 1 (Holm over 8)")
+for (name, E, tests, p) in (("dark", ratio_dark, tests_dark, p_dark),
+                            ("feeding", ratio_feed, tests_feed, p_feed)), k in 1:K
+    q1, q2, q3 = quantile(filter(!isnan, E[:, k]), (0.25, 0.5, 0.75))
+    @printf("  %-8s rank %d: %.2f [%.2f, %.2f], %.2f ± %.2f, t(%d) = %.2f, p_holm = %.1e %s\n",
+            name, k, q2, q1, q3, nanmean(E[:, k]), nansem(E[:, k]),
+            tests[k].df, tests[k].t, p[k], p[k] < 0.05 ? stars(p[k]) : "n.s.")
 end
 
 println("\nRM-ANOVA over ranks, then Holm-corrected paired t tests")

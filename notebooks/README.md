@@ -155,7 +155,7 @@ Schematic panels were drawn in BioRender or Illustrator and have no code.
 | **SF5**: RT distributions | `PopulationDDMHMM.jl` §12 | `rt_distributions_by_rat.svg`, `accuracy_fit_by_rat.svg` |
 | **SF6**: Example fit for an expert rat | `PosthocDDMHMM.jl`, with `rat = "1062"` | `posthoc_1062_*.svg` |
 | **SF7**: DDM parameter regressions | `PopulationDDMHMM.jl` §6–§7 | `beta_forest_population.svg`, `beta_forest_population_rt.svg` |
-| **SF8**: BIC model comparison | `PlotConstrainedBIC.jl`, after `FitOneRat.jl` and `MergeBicSummaries.jl` <!-- REVIEW: confirm the constrained refits are what feed SF8. MergeBicSummaries writes results/final_ddmhmms/bic_summary.csv, but PlotConstrainedBIC reads results/bic_summary.csv. --> | `bic_heatmap_from_full.svg`, `bic_change_from_full_bar.svg`, `bic_winners.csv` |
+| **SF8**: BIC model comparison | `PlotConstrainedBIC.jl`, after `FitOneRat.jl` and `MergeBicSummaries.jl` `bic_heatmap_from_full.svg`, `bic_change_from_full_box.svg`, `bic_winners.csv` |
 | **SF9**: Drift rate under high contrast | *not in this repository*; the contrast-manipulation DDMs were fit with the [`rddm`](https://github.com/gkane26/rddm) R package (QMPE), as described in the paper's Methods | none |
 | **SF10**: Parameter learning in a multi-level DDM | `eDDM_posthoc.jl` §2–§3 | `eddm_exact/eddm_elbo_history_by_rat.svg` (fit summary for exact fits), `eddm_exact/eddm_hyperparams_by_rat.svg` |
 | **SF11**: DDM-HMM and GLM-HMM find similar dynamics | `ModelCompFigure.jl` §4–§6 | `model_comparison_lift_heatmap.eps`, `group_null_hist.eps`, `zscores_by_animal.eps` |
